@@ -1,0 +1,8 @@
+{
+  "name": "сайт",
+  "description": "Приложение для слепых и слабовидящих людей, которое описывает окружающие предметы по нажатию на экран с помощью ИИ и голосового помощника.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

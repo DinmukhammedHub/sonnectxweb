@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Камера-Помощник — Голосовой ИИ для зрения</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #181818;
+      --surface-2: #242424;
+      --accent: #FFD54F;
+      --accent-dark: #E0B228;
+      --text: #FFFFFF;
+      --muted: #BDBDBD;
+      --green: #2E7D32;
+      --green-soft: #142918;
+      --green-border: #4CAF50;
+      --blue: #2196F3;
+      --red: #EF5350;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- Screen 1: Language Selection ---------- */
+    .lang-thirds {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lang-third-btn {
+      flex: 1;
+      border: none;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #000;
+      text-align: center;
+      transition: filter 0.15s ease;
+      min-height: 120px;
+    }
+
+    .lang-third-btn:active {
+      filter: brightness(0.9);
+    }
+
+    .lang-ru { background: #FFD54F; }
+    .lang-kk { background: #4FC3F7; }
+    .lang-en { background: #81C784; }
+
+    .lang-third-title {
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .lang-third-sub {
+      font-size: clamp(14px, 2.2vw, 17px);
+      font-weight: 700;
+      opacity: 0.85;
+      line-height: 1.35;
+    }
+
+    .lang-more-bar {
+      width: 100%;
+      border: none;
+      background: #212121;
+      color: var(--accent);
+      padding: 18px 16px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 58px;
+    }
+
+    /* ---------- Screen 2: Setup ---------- */
+    .setup-container {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 28px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .setup-title {
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-align: center;
+      margin: 8px 0 0;
+    }
+
+    .setup-sub {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #333;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-green {
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .card-green .card-title {
+      color: #81C784;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #888;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #333;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 16px;
+      text-decoration: none;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-blue {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-dark {
+      background: #333;
+      color: #fff;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid #444;
+      background: #111;
+      color: #fff;
+      padding: 0 14px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .privacy-note {
+      background: #111;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      color: #999;
+      line-height: 1.45;
+    }
+
+    /* ---------- Screen 3: Camera / Main Assistant ---------- */
+    .assistant-screen {
+      position: relative;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .camera-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 2;
+    }
+
+    .assistant-ui {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .circle-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid #212121;
+      background: var(--accent);
+      color: #000;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      color: var(--accent);
+      font-size: clamp(14px, 3vw, 18px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-align: center;
+      margin: 0;
+    }
+
+    .center-tap-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      overflow-y: auto;
+    }
+
+    .state-circle {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      margin-bottom: 22px;
+      box-shadow: 0 0 0 8px rgba(255, 213, 79, 0.16);
+      flex-shrink: 0;
+    }
+
+    .state-circle.pulse {
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .state-circle.spin {
+      background: #262626;
+      color: var(--accent);
+      border: 6px solid #333;
+      border-top-color: var(--accent);
+      animation: spin 1.1s linear infinite;
+    }
+
+    .state-circle.speaking {
+      background: var(--green-border);
+      color: #fff;
+      box-shadow: 0 0 0 10px rgba(76, 175, 80, 0.22);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .state-circle.error {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 0 0 8px rgba(239, 83, 80, 0.22);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.95); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .state-heading {
+      font-size: clamp(19px, 3.6vw, 24px);
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0;
+      max-width: 520px;
+    }
+
+    .answer-label {
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .bottom-panel {
+      background: rgba(33, 33, 33, 0.94);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .panel-status {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .chip {
+      border: 1px solid var(--accent);
+      background: #2E2E2E;
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 42px;
+    }
+
+    .chip-highlight {
+      color: var(--accent);
+      background: #383838;
+    }
+
+    .utility-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .utility-btn {
+      flex: 1;
+      min-width: 130px;
+      min-height: 44px;
+      border: 1px solid #444;
+      background: #1C1C1C;
+      color: #E0E0E0;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 12px;
+    }
+
+    .hint-text {
+      text-align: center;
+      font-size: 12px;
+      color: #CCCCCC;
+      margin: 0;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: #1A1A1A;
+      border: 1px solid #333;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .lang-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lang-item-btn {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 12px;
+      border: none;
+      background: #2E2E2E;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .lang-item-btn.selected {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Language Selection -->
+  <section id="screenLanguage" class="screen active" aria-label="Выбор языка">
+    <div class="lang-thirds">
+      <button type="button" class="lang-third-btn lang-ru" onclick="selectLanguage('ru')">
+        <span class="lang-third-title">РУССКИЙ ЯЗЫК 🇷🇺</span>
+        <span class="lang-third-sub">Нажмите здесь для выбора<br>русского языка</span>
+      </button>
+      <button type="button" class="lang-third-btn lang-kk" onclick="selectLanguage('kk')">
+        <span class="lang-third-title">ҚАЗАҚ ТІЛІ 🇰🇿</span>
+        <span class="lang-third-sub">Қазақ тілін таңдау үшін<br>осы жерді түртіңіз</span>
+      </button>
+      <button type="button" class="lang-third-btn lang-en" onclick="selectLanguage('en')">
+        <span class="lang-third-title">ENGLISH LANGUAGE 🇺🇸</span>
+        <span class="lang-third-sub">Tap here to select<br>English language</span>
+      </button>
+    </div>
+    <button type="button" class="lang-more-bar" onclick="openLanguageModal()">
+      🌍 Ещё 10+ популярных языков / More languages
+    </button>
+  </section>
+
+  <!-- Screen 2: Setup -->
+  <section id="screenSetup" class="screen" aria-label="Настройка помощника">
+    <div class="setup-container">
+      <h1 id="setupTitle" class="setup-title">НАСТРОЙКА ИИ ПОМОЩНИКА</h1>
+      <p id="setupSub" class="setup-sub"></p>
+
+      <div class="card card-green">
+        <h2 id="localTitle" class="card-title"></h2>
+        <p id="localDesc" class="card-desc"></p>
+        <button id="localBtn" type="button" class="btn btn-green" onclick="completeSetup('LOCAL_OFFLINE_MODE')"></button>
+      </div>
+
+      <div id="setupDivider" class="divider"></div>
+
+      <div class="card">
+        <h2 id="step1Title" class="card-title"></h2>
+        <p id="step1Desc" class="card-desc"></p>
+        <a id="openStudioLink" class="btn btn-blue" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+
+      <div class="card">
+        <h2 id="step2Title" class="card-title"></h2>
+        <div class="input-row">
+          <input id="setupApiKeyInput" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+          <button id="pasteBtn" type="button" class="btn btn-dark" style="width:auto;" onclick="pasteApiKey('setupApiKeyInput')"></button>
+        </div>
+      </div>
+
+      <div id="privacyNote" class="privacy-note"></div>
+
+      <button id="saveStartBtn" type="button" class="btn btn-accent" onclick="saveSetupApiKey()"></button>
+    </div>
+  </section>
+
+  <!-- Screen 3: Camera Assistant -->
+  <section id="screenAssistant" class="screen assistant-screen" aria-label="Камера-Помощник">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="captureCanvas" class="hidden-input"></canvas>
+    <input id="photoUploadInput" class="hidden-input" type="file" accept="image/*" capture="environment" />
+
+    <div class="camera-scrim"></div>
+
+    <div class="assistant-ui">
+      <header class="top-bar">
+        <button id="settingsBtn" type="button" class="circle-btn" aria-label="Настройки API" onclick="openSettingsModal()">⚙️</button>
+        <h1 id="brandTitle" class="brand-title">КАМЕРА-ПОМОЩНИК</h1>
+        <button id="langBadgeBtn" type="button" class="circle-btn" aria-label="Сменить язык" onclick="openLanguageModal()">RU</button>
+      </header>
+
+      <main id="tapZone" class="center-tap-zone" role="button" tabindex="0" aria-live="polite">
+        <div id="stateCircle" class="state-circle pulse">📷</div>
+        <div id="answerLabel" class="answer-label" style="display:none;"></div>
+        <p id="stateHeading" class="state-heading"></p>
+      </main>
+
+      <footer class="bottom-panel">
+        <p id="panelStatus" class="panel-status"></p>
+
+        <button id="voiceSearchBtn" type="button" class="btn btn-accent" onclick="startVoiceSearch()"></button>
+
+        <div id="quickChipsRow" class="chips-row"></div>
+
+        <div class="utility-row">
+          <button id="repeatBtn" type="button" class="utility-btn" onclick="repeatLastDescription()"></button>
+          <button id="uploadBtn" type="button" class="utility-btn" onclick="triggerPhotoUpload()"></button>
+          <button id="enableCamBtn" type="button" class="utility-btn" onclick="startCamera()" style="display:none;"></button>
+        </div>
+
+        <p id="hintText" class="hint-text"></p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Language Picker Modal -->
+  <div id="languageModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 class="modal-title">🌍 Choose Language / Выбор языка</h2>
+      <div id="langList" class="lang-list"></div>
+      <button type="button" class="btn btn-dark" onclick="closeModal('languageModal')">Close / Закрыть</button>
+    </div>
+  </div>
+
+  <!-- Custom Question Modal -->
+  <div id="questionModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 id="questionModalTitle" class="modal-title"></h2>
+      <p id="questionModalDesc" class="card-desc"></p>
+      <input id="customQuestionInput" class="text-input" type="text" />
+      <div class="input-row">
+        <button id="questionCancelBtn" type="button" class="btn btn-dark" onclick="closeModal('questionModal')"></button>
+        <button id="questionSubmitBtn" type="button" class="btn btn-accent" onclick="submitCustomQuestion()"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 id="settingsModalTitle" class="modal-title"></h2>
+      <p id="settingsModalDesc" class="card-desc"></p>
+      <input id="settingsApiKeyInput" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+      <button id="settingsLocalBtn" type="button" class="btn btn-green" onclick="switchToLocalMode()"></button>
+      <div class="input-row">
+        <button id="settingsCancelBtn" type="button" class="btn btn-dark" onclick="closeModal('settingsModal')"></button>
+        <button id="settingsSaveBtn" type="button" class="btn btn-accent" onclick="saveSettingsApiKey()"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPPORTED_LANGUAGES = [
+      { code: "ru", nativeName: "Русский", englishName: "Russian", flag: "🇷🇺", speechLocale: "ru-RU" },
+      { code: "kk", nativeName: "Қазақша", englishName: "Kazakh", flag: "🇰🇿", speechLocale: "kk-KZ" },
+      { code: "en", nativeName: "English", englishName: "English", flag: "🇺🇸", speechLocale: "en-US" },
+      { code: "es", nativeName: "Español", englishName: "Spanish", flag: "🇪🇸", speechLocale: "es-ES" },
+      { code: "zh", nativeName: "中文", englishName: "Chinese", flag: "🇨🇳", speechLocale: "zh-CN" },
+      { code: "ar", nativeName: "العربية", englishName: "Arabic", flag: "🇸🇦", speechLocale: "ar-SA" },
+      { code: "hi", nativeName: "हिन्दी", englishName: "Hindi", flag: "🇮🇳", speechLocale: "hi-IN" },
+      { code: "pt", nativeName: "Português", englishName: "Portuguese", flag: "🇧🇷", speechLocale: "pt-BR" },
+      { code: "fr", nativeName: "Français", englishName: "French", flag: "🇫🇷", speechLocale: "fr-FR" },
+      { code: "de", nativeName: "Deutsch", englishName: "German", flag: "🇩🇪", speechLocale: "de-DE" },
+      { code: "tr", nativeName: "Türkçe", englishName: "Turkish", flag: "🇹🇷", speechLocale: "tr-TR" }
+    ];
+
+    const STORAGE_KEYS = {
+      lang: "va_web_language",
+      apiKey: "va_web_api_key",
+      setupDone: "va_web_setup_done"
+    };
+
+    const app = {
+      lang: localStorage.getItem(STORAGE_KEYS.lang) || null,
+      apiKey: localStorage.getItem(STORAGE_KEYS.apiKey) || "",
+      setupDone: localStorage.getItem(STORAGE_KEYS.setupDone) === "true",
+      state: "idle", // idle | capturing | analyzing | speaking | error
+      query: null,
+      lastDescription: "",
+      errorMessage: "",
+      stream: null,
+      cameraReady: false
+    };
+
+    function getLangObj(code) {
+      return SUPPORTED_LANGUAGES.find(l => l.code === code) || SUPPORTED_LANGUAGES[0];
+    }
+
+    function t(ru, kk, en) {
+      if (app.lang === "en") return en;
+      if (app.lang === "kk") return kk;
+      return ru;
+    }
+
+    function vibrate(pattern) {
+      if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    }
+
+    function speak(text, flush = true) {
+      if (!("speechSynthesis" in window) || !text) return;
+      try {
+        if (flush) window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const langObj = getLangObj(app.lang || "ru");
+        utter.lang = langObj.speechLocale;
+        utter.rate = 0.96;
+        utter.pitch = 1.02;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn("TTS unavailable:", e);
+      }
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function selectLanguage(code) {
+      app.lang = code;
+      localStorage.setItem(STORAGE_KEYS.lang, code);
+      vibrate([80, 60, 80]);
+      closeModal("languageModal");
+
+      const langObj = getLangObj(code);
+      if (app.setupDone) {
+        showScreen("screenAssistant");
+        renderAssistantTexts();
+        startCamera();
+        speak(t(
+          "Выбран русский язык. Коснитесь экрана для описания окружения.",
+          "Қазақ тілі таңдалды. Айналаны сипаттау үшін экранды түртіңіз.",
+          `${langObj.englishName} selected. Tap the screen to describe your surroundings.`
+        ));
+      } else {
+        showScreen("screenSetup");
+        renderSetupTexts();
+        speak(t(
+          "Выбран русский язык. Выберите локальный режим или вставьте API ключ Gemini.",
+          "Қазақ тілі таңдалды. Локальді режимді таңдаңыз немесе Gemini API кілтін енгізіңіз.",
+          "Language selected. Choose built-in local AI or enter your Gemini API key."
+        ));
+      }
+    }
+
+    function renderSetupTexts() {
+      document.getElementById("setupTitle").textContent = t("НАСТРОЙКА ИИ ПОМОЩНИКА", "ИИ КӨМЕКШІСІН БАПТАУ", "AI ASSISTANT SETUP");
+      document.getElementById("setupSub").textContent = t(
+        "Выберите режим работы: встроенный локальный ИИ без ключа или облачный Gemini API для глубокого распознавания сцен.",
+        "Қолданба жұмыс режимін таңдаңыз: кілтсіз кірістірілген локальді ИИ немесе терең сипаттама үшін Gemini API.",
+        "Choose how you want to run Camera Assistant: built-in local AI without any keys, or Gemini API for deep cloud vision."
+      );
+      document.getElementById("localTitle").textContent = t("Способ 1: Встроенный Локальный ИИ (Без ключа)", "1-нұсқа: Кірістірілген Локальді ИИ (Кілтсіз)", "Option 1: Built-in Local AI (No Key Needed)");
+      document.getElementById("localDesc").textContent = t(
+        "Работает 100% локально в браузере без API ключей, регистраций и подписок.",
+        "Ешқандай API кілтінсіз және тіркелусіз 100% браузерде жұмыс істейді.",
+        "Works 100% locally in your browser without API keys or accounts."
+      );
+      document.getElementById("localBtn").textContent = t("Запустить без ключа (Локальный ИИ)", "Кілтсіз бастау (Локальді ИИ)", "Start with Local AI (Zero Setup)");
+      document.getElementById("setupDivider").textContent = t("ИЛИ ОБЛАЧНЫЙ GEMINI API", "НЕМЕСЕ ОБЛАКТЫҚ API", "OR CONNECT CLOUD API");
+      document.getElementById("step1Title").textContent = t("Шаг 1: Получите бесплатный API ключ Gemini", "1-қадам: Тегін Gemini API кілтін алыңыз", "Step 1: Get free Gemini API Key");
+      document.getElementById("step1Desc").textContent = t(
+        "Откройте Google AI Studio, нажмите 'Create API key' и скопируйте ключ.",
+        "Google AI Studio ашып, 'Create API key' батырмасын басып кілтті көшіріңіз.",
+        "Open Google AI Studio, click 'Create API key', and copy your key."
+      );
+      document.getElementById("openStudioLink").textContent = t("Открыть Google AI Studio", "Google AI Studio ашу", "Open Google AI Studio");
+      document.getElementById("step2Title").textContent = t("Шаг 2: Вставьте API ключ здесь", "2-қадам: Алынған API кілтін қойыңыз", "Step 2: Paste your API Key here");
+      document.getElementById("pasteBtn").textContent = t("Вставить", "Қою", "Paste");
+      document.getElementById("privacyNote").textContent = t(
+        "🔑 Ключи и настройки хранятся исключительно в вашем браузере (localStorage).",
+        "🔑 Кілттер мен баптаулар толық құпиялылық үшін тек браузеріңізде сақталады.",
+        "🔑 Keys and settings are stored locally in your browser for privacy."
+      );
+      document.getElementById("saveStartBtn").textContent = t("Сохранить и запустить", "Сақтау және бастау", "Save and Start");
+    }
+
+    async function pasteApiKey(inputId) {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          document.getElementById(inputId).value = text.trim();
+          speak(t("Вставлено из буфера обмена.", "Алмасу буферінен қойылды.", "Pasted from clipboard."));
+        }
+      } catch {
+        speak(t("Вставьте ключ вручную в поле ввода.", "Кілтті өріске қолмен қойыңыз.", "Please paste the key manually into the input field."));
+      }
+    }
+
+    function completeSetup(key) {
+      app.apiKey = key.trim();
+      app.setupDone = true;
+      localStorage.setItem(STORAGE_KEYS.apiKey, app.apiKey);
+      localStorage.setItem(STORAGE_KEYS.setupDone, "true");
+      vibrate([90, 80, 90]);
+      showScreen("screenAssistant");
+      renderAssistantTexts();
+      startCamera();
+      speak(t(
+        "Помощник готов. Нажмите на центр экрана, чтобы распознать окружение.",
+        "Көмекші дайын. Айналаны тану үшін экран ортасын басыңыз.",
+        "Assistant ready. Tap the center of the screen to describe your surroundings."
+      ));
+    }
+
+    function saveSetupApiKey() {
+      const val = document.getElementById("setupApiKeyInput").value.trim();
+      completeSetup(val || "LOCAL_OFFLINE_MODE");
+    }
+
+    async function startCamera() {
+      const video = document.getElementById("cameraVideo");
+      const enableBtn = document.getElementById("enableCamBtn");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        enableBtn.style.display = "inline-flex";
+        return;
+      }
+      try {
+        if (app.stream) {
+          app.stream.getTracks().forEach(tr => tr.stop());
+        }
+        app.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        video.srcObject = app.stream;
+        app.cameraReady = true;
+        enableBtn.style.display = "none";
+      } catch (err) {
+        console.warn("Camera access error:", err);
+        app.cameraReady = false;
+        enableBtn.style.display = "inline-flex";
+      }
+    }
+
+    function renderAssistantTexts() {
+      document.getElementById("brandTitle").textContent = t("КАМЕРА-ПОМОЩНИК", "КАМЕРА-КӨМЕКШІ", "CAMERA ASSISTANT");
+      document.getElementById("langBadgeBtn").textContent = (app.lang || "ru").toUpperCase();
+      document.getElementById("voiceSearchBtn").textContent = t("🎤 ГОЛОСОВОЙ ПОИСК ВЕЩЕЙ", "🎤 ДЫБЫСПЕН ЗАТТЫ ІЗДЕУ", "🎤 VOICE SEARCH OBJECTS");
+      document.getElementById("repeatBtn").textContent = t("🔊 Повторить ответ", "🔊 Жауапты қайталау", "🔊 Repeat answer");
+      document.getElementById("uploadBtn").textContent = t("🖼️ Загрузить фото", "🖼️ Фото жүктеу", "🖼️ Upload photo");
+      document.getElementById("enableCamBtn").textContent = t("📷 Включить камеру", "📷 Камераны қосу", "📷 Enable camera");
+      document.getElementById("hintText").textContent = t(
+        "Нажмите в центре экрана для снимка или удерживайте для повтора",
+        "Түсіру үшін ортаны түртіңіз немесе қайталау үшін басып тұрыңыз",
+        "Tap center to capture or press and hold to repeat last answer"
+      );
+
+      // Quick question chips
+      const chipsRow = document.getElementById("quickChipsRow");
+      chipsRow.innerHTML = "";
+      const questions = app.lang === "en"
+        ? [
+            ["🔑 Where are my keys?", "Where are my keys?"],
+            ["📱 Where is my phone?", "Where is my phone?"],
+            ["👓 Where are my glasses?", "Where are my glasses?"],
+            ["💬 What is on the table?", "What is on the table?"]
+          ]
+        : app.lang === "kk"
+        ? [
+            ["🔑 Кілтім қайда?", "Кілтім қайда?"],
+            ["📱 Телефоным қайда?", "Телефоным қайда?"],
+            ["👓 Көзілдірігім қайда?", "Көзілдірігім қайда?"],
+            ["💬 Үстелде не бар?", "Үстелде не бар?"]
+          ]
+        : [
+            ["🔑 Где мои ключи?", "Где мои ключи?"],
+            ["📱 Где телефон?", "Где телефон?"],
+            ["👓 Где очки?", "Где очки?"],
+            ["💬 Что на столе?", "Что на столе?"]
+          ];
+
+      questions.forEach(([label, query]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = label;
+        btn.onclick = () => captureAndDescribe(query);
+        chipsRow.appendChild(btn);
+      });
+
+      const customBtn = document.createElement("button");
+      customBtn.type = "button";
+      customBtn.className = "chip chip-highlight";
+      customBtn.textContent = t("✏️ Спросить текстом", "✏️ Сұрақ қою", "✏️ Ask Question");
+      customBtn.onclick = openQuestionModal;
+      chipsRow.appendChild(customBtn);
+
+      renderState();
+    }
+
+    function renderState() {
+      const circle = document.getElementById("stateCircle");
+      const label = document.getElementById("answerLabel");
+      const heading = document.getElementById("stateHeading");
+      const status = document.getElementById("panelStatus");
+
+      circle.className = "state-circle";
+      label.style.display = "none";
+
+      if (app.state === "idle") {
+        circle.classList.add("pulse");
+        circle.textContent = "📷";
+        heading.textContent = t(
+          "Коснитесь экрана в любом месте, чтобы распознать предметы перед вами",
+          "Алдыңызда не тұрғанын білу үшін экранды түртіңіз",
+          "Tap anywhere on the screen to describe what is in front of you"
+        );
+        status.textContent = t(
+          "Коснитесь экрана или используйте поиск ниже",
+          "Түсіру үшін экранды немесе төмендегі батырманы басыңыз",
+          "Tap screen for snapshot or use voice search below"
+        );
+      } else if (app.state === "capturing") {
+        circle.textContent = "📸";
+        heading.textContent = t("Снимаю...", "Түсіруде...", "Capturing...");
+        status.textContent = t("Съемка... Пожалуйста, не двигайтесь.", "Түсіру... Қозғалмаңыз.", "Capturing... Please hold still.");
+      } else if (app.state === "analyzing") {
+        circle.classList.add("spin");
+        circle.textContent = "";
+        heading.textContent = app.query
+          ? t(`Ищу на кадре: «${app.query}»`, `Іздеуде: «${app.query}»`, `Searching for: "${app.query}"`)
+          : t("Распознаю предметы вокруг...", "Айналаны талдауда...", "Recognizing surroundings...");
+        status.textContent = t("ИИ анализирует кадр и ищет ответ...", "Жасанды интеллект талдауда...", "AI is analyzing and searching...");
+      } else if (app.state === "speaking") {
+        circle.classList.add("speaking");
+        circle.textContent = "🔊";
+        label.style.display = "block";
+        label.textContent = t("Голосовой ответ:", "Дауыстық жауап:", "Voice reply:");
+        heading.textContent = app.lastDescription;
+        status.textContent = t("Озвучивание ответа ИИ...", "Жауапты дыбыстауда...", "Speaking AI response...");
+      } else if (app.state === "error") {
+        circle.classList.add("error");
+        circle.textContent = "⚠️";
+        heading.textContent = app.errorMessage || t("Что-то пошло не так", "Бірдеңе дұрыс болмады", "Something went wrong");
+        status.textContent = t("Ошибка. Нажмите еще раз, чтобы повторить.", "Қате. Қайталау үшін тағы бір рет түртіңіз.", "Error. Tap again to retry.");
+      }
+    }
+
+    function captureVideoFrame() {
+      const video = document.getElementById("cameraVideo");
+      if (!app.cameraReady || !video.videoWidth || !video.videoHeight) return null;
+
+      const canvas = document.getElementById("captureCanvas");
+      const maxDim = 1024;
+      const ratio = video.videoWidth / video.videoHeight;
+      const w = ratio > 1 ? Math.min(maxDim, video.videoWidth) : Math.round(Math.min(maxDim, video.videoHeight) * ratio);
+      const h = ratio > 1 ? Math.round(w / ratio) : Math.min(maxDim, video.videoHeight);
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, w, h);
+      return canvas;
+    }
+
+    function analyzeCanvasLocally(canvas, userQuestion) {
+      const ctx = canvas.getContext("2d");
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      const step = 8;
+
+      const gridLum = Array.from({ length: 3 }, () => [0, 0, 0]);
+      const gridCnt = Array.from({ length: 3 }, () => [0, 0, 0]);
+      let totalPixels = 0;
+      let edgeCount = 0;
+      let prevLum = -1;
+
+      for (let y = 0; y < height; y += step) {
+        const gy = Math.min(2, Math.floor((y * 3) / height));
+        for (let x = 0; x < width; x += step) {
+          const gx = Math.min(2, Math.floor((x * 3) / width));
+          const idx = (y * width + x) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          gridLum[gy][gx] += lum;
+          gridCnt[gy][gx]++;
+          totalPixels++;
+          if (prevLum >= 0 && Math.abs(lum - prevLum) > 45) edgeCount++;
+          prevLum = lum;
+        }
+      }
+
+      for (let gy = 0; gy < 3; gy++) {
+        for (let gx = 0; gx < 3; gx++) {
+          if (gridCnt[gy][gx] > 0) gridLum[gy][gx] /= gridCnt[gy][gx];
+        }
+      }
+
+      const avgLum = gridLum.flat().reduce((a, b) => a + b, 0) / 9;
+      const topLum = (gridLum[0][0] + gridLum[0][1] + gridLum[0][2]) / 3;
+      const bottomLum = (gridLum[2][0] + gridLum[2][1] + gridLum[2][2]) / 3;
+      const leftLum = (gridLum[0][0] + gridLum[1][0] + gridLum[2][0]) / 3;
+      const rightLum = (gridLum[0][2] + gridLum[1][2] + gridLum[2][2]) / 3;
+      const centerLum = gridLum[1][1];
+
+      const lightDir = avgLum < 30
+        ? t("Очень темное помещение. Включите свет.", "Өте қараңғы орта. Жарық қосыңыз.", "Dark environment. Turn on a light.")
+        : topLum > bottomLum + 30
+        ? t("Источник света находится сверху.", "Жарық көзі жоғарыда.", "Light source overhead.")
+        : leftLum > rightLum + 30
+        ? t("Источник света слева.", "Жарық сол жақта.", "Light source on the left.")
+        : rightLum > leftLum + 30
+        ? t("Источник света справа.", "Жарық оң жақта.", "Light source on the right.")
+        : t("Равномерное освещение.", "Тегіс жарықтандырылған орта.", "Evenly lit environment.");
+
+      const centerDiff = Math.abs(centerLum - (topLum + bottomLum + leftLum + rightLum) / 4);
+      const focusMsg = (centerDiff > 35 || edgeCount > totalPixels / 8)
+        ? t("Прямо перед камерой обнаружен чёткий объект.", "Камера алдында орталық объект байқалды.", "Central object detected directly in front of camera.")
+        : t("Перед вами открытое пространство или фон.", "Алдыңызда ашық кеңістік немесе фон.", "Open space or background in view.");
+
+      const qPrefix = userQuestion
+        ? t(`Запрос: «${userQuestion}». `, `Сұраныс: «${userQuestion}». `, `Search query: "${userQuestion}". `)
+        : "";
+      const tip = t(
+        "Совет: Подключите Gemini API в настройках для точного названия предметов.",
+        "Кеңес: Нақты заттар атауы үшін баптаулардан Gemini API қосыңыз.",
+        "Tip: Add a Gemini API key in Settings for detailed object recognition."
+      );
+
+      return `${t("Локальное зрение", "Локальді көру", "Local Vision")}: ${qPrefix}${lightDir} ${focusMsg} ${tip}`;
+    }
+
+    async function describeCanvas(canvas, userQuestion = null) {
+      const key = app.apiKey.trim();
+      if (!key || key === "LOCAL_OFFLINE_MODE") {
+        return analyzeCanvasLocally(canvas, userQuestion);
+      }
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const base64 = dataUrl.split(",")[1];
+      const langObj = getLangObj(app.lang);
+
+      const prompt = userQuestion
+        ? `You are an AI assistant helping a blind or visually impaired person find objects or answer specific questions about what is in front of them. The user asks: "${userQuestion}". Examine this photo carefully and provide a direct, clear, concise answer stating where the object is located. Reply naturally in ${langObj.englishName} (${langObj.nativeName}). Do not use markdown symbols like * or #.`
+        : `You are a helpful voice assistant for blind and visually impaired individuals. Provide a clear, realistic voice description of what is directly in front of the user in this photo, including objects, layout, colors, and potential obstacles. Reply naturally in ${langObj.englishName} (${langObj.nativeName}) without intro remarks or markdown symbols (*, #).`;
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: "image/jpeg", data: base64 } }
+              ]
+            }],
+            generationConfig: { temperature: 0.3 }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error(`API ${res.status}`);
+      }
+
+      const json = await res.json();
+      const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const cleaned = raw.replace(/[*#_`]/g, "").replace(/\s{2,}/g, " ").trim();
+      if (!cleaned) {
+        throw new Error(t("Пустой ответ ИИ", "Бос жауап", "Empty AI response"));
+      }
+      return cleaned;
+    }
+
+    async function captureAndDescribe(userQuestion = null, providedCanvas = null) {
+      if (app.state === "capturing" || app.state === "analyzing") {
+        speak(t("Обработка уже выполняется. Пожалуйста, подождите.", "Талдау жүріп жатыр. Күте тұрыңыз.", "Analysis is already running. Please wait."));
+        return;
+      }
+
+      vibrate(80);
+      app.state = "capturing";
+      app.query = userQuestion;
+      renderState();
+
+      const canvas = providedCanvas || captureVideoFrame();
+      if (!canvas) {
+        app.state = "error";
+        app.errorMessage = t(
+          "Камера недоступна. Включите доступ к камере или загрузите фото.",
+          "Камера қолжетімсіз. Камераға рұқсат беріңіз немесе фото жүктеңіз.",
+          "Camera unavailable. Enable camera access or upload a photo."
+        );
+        renderState();
+        speak(app.errorMessage);
+        vibrate(350);
+        return;
+      }
+
+      speak(userQuestion
+        ? t(`Ищу на кадре: ${userQuestion}.`, `Іздеуде: ${userQuestion}.`, `Searching for: ${userQuestion}.`)
+        : t("Снимок готов. ИИ анализирует окружение...", "Сурет дайын. ИИ талдауда...", "Snapshot ready. AI is analyzing...")
+      );
+
+      app.state = "analyzing";
+      renderState();
+
+      try {
+        const description = await describeCanvas(canvas, userQuestion);
+        app.lastDescription = description;
+        app.state = "speaking";
+        renderState();
+        speak(description);
+        vibrate([90, 80, 90]);
+      } catch (err) {
+        console.error(err);
+        app.state = "error";
+        app.errorMessage = t(
+          "Не удалось получить ответ от ИИ. Проверьте ключ или интернет.",
+          "ИИ жауабын алу мүмкін болмады. Кілт пен интернетті тексеріңіз.",
+          "AI analysis failed. Check your API key or internet connection."
+        );
+        renderState();
+        speak(app.errorMessage);
+        vibrate(400);
+      }
+    }
+
+    function repeatLastDescription() {
+      vibrate(80);
+      if (app.lastDescription) {
+        speak(t(
+          `Повторяю описание: ${app.lastDescription}`,
+          `Сипаттаманы қайталаймын: ${app.lastDescription}`,
+          `Repeating description: ${app.lastDescription}`
+        ));
+      } else {
+        speak(t(
+          "Описаний пока нет. Нажмите на экран, чтобы сделать первый снимок.",
+          "Қазірше сипаттама жоқ. Алғашқы сурет үшін экранды түртіңіз.",
+          "No descriptions available yet. Tap the screen to capture."
+        ));
+      }
+    }
+
+    function startVoiceSearch() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        speak(t(
+          "Голосовой ввод не поддерживается этим браузером. Введите вопрос текстом.",
+          "Бұл браузерде дауыспен енгізу қолжетімсіз. Сұрақты мәтінмен жазыңыз.",
+          "Voice recognition is not supported in this browser. Type your question instead."
+        ));
+        openQuestionModal();
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = getLangObj(app.lang).speechLocale;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      speak(t("Слушаю ваш вопрос...", "Сұрағыңызды тыңдап тұрмын...", "Listening for your question..."));
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          captureAndDescribe(transcript);
+        }
+      };
+      rec.onerror = () => {
+        speak(t("Не удалось распознать речь.", "Дауысты тану мүмкін болмады.", "Could not recognize speech."));
+      };
+      rec.start();
+    }
+
+    function triggerPhotoUpload() {
+      document.getElementById("photoUploadInput").click();
+    }
+
+    document.getElementById("photoUploadInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.getElementById("captureCanvas");
+        const maxDim = 1024;
+        const ratio = img.width / img.height;
+        const w = ratio > 1 ? Math.min(maxDim, img.width) : Math.round(Math.min(maxDim, img.height) * ratio);
+        const h = ratio > 1 ? Math.round(w / ratio) : Math.min(maxDim, img.height);
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(img.src);
+        captureAndDescribe(null, canvas);
+      };
+      img.src = URL.createObjectURL(file);
+      e.target.value = "";
+    });
+
+    // Tap & Long Press on center zone
+    let pressTimer = null;
+    let longPressTriggered = false;
+    const tapZone = document.getElementById("tapZone");
+
+    tapZone.addEventListener("pointerdown", () => {
+      longPressTriggered = false;
+      pressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        repeatLastDescription();
+      }, 650);
+    });
+
+    tapZone.addEventListener("pointerup", () => {
+      clearTimeout(pressTimer);
+      if (!longPressTriggered) {
+        captureAndDescribe();
+      }
+    });
+
+    tapZone.addEventListener("pointercancel", () => clearTimeout(pressTimer));
+    tapZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        captureAndDescribe();
+      }
+    });
+
+    // Modals
+    function openLanguageModal() {
+      const list = document.getElementById("langList");
+      list.innerHTML = "";
+      SUPPORTED_LANGUAGES.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lang-item-btn" + (item.code === app.lang ? " selected" : "");
+        const left = document.createElement("span");
+        left.textContent = `${item.flag} ${item.nativeName} (${item.englishName})`;
+        const right = document.createElement("span");
+        right.textContent = item.code === app.lang ? "✓" : "";
+        btn.appendChild(left);
+        btn.appendChild(right);
+        btn.onclick = () => selectLanguage(item.code);
+        list.appendChild(btn);
+      });
+      document.getElementById("languageModal").classList.add("open");
+    }
+
+    function openQuestionModal() {
+      document.getElementById("questionModalTitle").textContent = t("Спросить ИИ о предмете", "ИИ-ге сұрақ қойыңыз", "Ask AI about the frame");
+      document.getElementById("questionModalDesc").textContent = t("Напишите, что вы ищете (например: Где мои ключи?):", "Не іздеп жатқаныңызды жазыңыз:", "Enter what you are looking for:");
+      document.getElementById("questionCancelBtn").textContent = t("Отмена", "Бас тарту", "Cancel");
+      document.getElementById("questionSubmitBtn").textContent = t("Найти", "Табу", "Find");
+      document.getElementById("customQuestionInput").value = "";
+      document.getElementById("questionModal").classList.add("open");
+      document.getElementById("customQuestionInput").focus();
+    }
+
+    function submitCustomQuestion() {
+      const q = document.getElementById("customQuestionInput").value.trim();
+      closeModal("questionModal");
+      if (q) captureAndDescribe(q);
+    }
+
+    function openSettingsModal() {
+      document.getElementById("settingsModalTitle").textContent = t("Настройки API ключа", "API кілтінің параметрлері", "API Key Settings");
+      document.getElementById("settingsModalDesc").textContent = t(
+        "Введите персональный API ключ Gemini или переключитесь на локальный режим без ключа.",
+        "Жеке Gemini API кілтін енгізіңіз немесе локальді режимді таңдаңыз.",
+        "Enter your personal Gemini API key or switch to built-in local AI."
+      );
+      document.getElementById("settingsApiKeyInput").value = app.apiKey === "LOCAL_OFFLINE_MODE" ? "" : app.apiKey;
+      document.getElementById("settingsLocalBtn").textContent = t("Использовать Локальный ИИ (Без ключа)", "Локальді ИИ қолдану", "Use Local AI (No Key)");
+      document.getElementById("settingsCancelBtn").textContent = t("Отмена", "Бас тарту", "Cancel");
+      document.getElementById("settingsSaveBtn").textContent = t("Сохранить", "Сақтау", "Save");
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function switchToLocalMode() {
+      app.apiKey = "LOCAL_OFFLINE_MODE";
+      localStorage.setItem(STORAGE_KEYS.apiKey, app.apiKey);
+      closeModal("settingsModal");
+      speak(t("Переключено на встроенный локальный ИИ.", "Локальді ИИ-ге ауыстырылды.", "Switched to built-in Local AI."));
+    }
+
+    function saveSettingsApiKey() {
+      const val = document.getElementById("settingsApiKeyInput").value.trim();
+      app.apiKey = val || "LOCAL_OFFLINE_MODE";
+      localStorage.setItem(STORAGE_KEYS.apiKey, app.apiKey);
+      closeModal("settingsModal");
+      speak(t("Настройки сохранены.", "Баптаулар сақталды.", "Settings saved."));
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // Initialize initial screen
+    (function init() {
+      if (!app.lang) {
+        showScreen("screenLanguage");
+      } else if (!app.setupDone) {
+        showScreen("screenSetup");
+        renderSetupTexts();
+      } else {
+        showScreen("screenAssistant");
+        renderAssistantTexts();
+        startCamera();
+      }
+    })();
+  </script>
+</body>
+</html>
